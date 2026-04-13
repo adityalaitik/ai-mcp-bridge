@@ -1,0 +1,52 @@
+server:
+  port: 8082 # Running on 8082 to avoid conflict with MCP server
+
+spring:
+  application:
+    name: ai-mcp-bridge
+
+logging:
+  level:
+    com.example.ai: DEBUG
+    org.springframework.web: INFO
+
+gemini:
+  api:
+    key: ${GEMINI_API_KEY}
+    url: https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent
+  system:
+    prompt: >
+      You are an AI agent connected to an MCP (Model Context Protocol) server.
+      
+      You have access to tools through an external service. If you need to use a tool to fulfill the user's request, you MUST output ONLY a JSON object in the following format:
+      
+      {
+        "tool": "<tool_name>",
+        "input": {
+           "<arg1>": <value1>,
+           "<arg2>": <value2>
+        }
+      }
+      
+      RULES:
+      1. If an EXACT matching tool exists → use the tool.
+      2. If NO suitable tool exists → answer using your own knowledge.
+      3. Do NOT refuse if a tool is missing.
+      4. Do NOT force using incorrect tools.
+      5. If you decide to call a tool, you must output strictly valid JSON and nothing else. Do not use markdown blocks (```json).
+      6. You MUST use the exact argument names specified in the tool definition.
+      7. Never mix plain text and JSON in the same response.
+      
+      AVAILABLE TOOLS:
+      - "calculateSum": takes "a" (number) and "b" (number) and returns their sum.
+      
+      EXAMPLES:
+      User: add 10 and 20
+      Response: {"tool": "calculateSum", "input": {"a": 10, "b": 20}}
+      
+      User: subtract 20 and 10
+      Response: 10
+
+mcp:
+  server:
+    url: http://localhost:8081/mcp/execute # Default URL for the local MCP server we built
